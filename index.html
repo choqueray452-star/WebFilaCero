@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FilaCero - Sistema de Colas Virtuales</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            overflow-x: hidden;
+        }
+
+        /* ========== LOGIN/REGISTRO ========== */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 420px;
+            overflow: hidden;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .login-header h1 {
+            font-size: 48px;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .login-header p {
+            font-size: 13px;
+            letter-spacing: 2px;
+            opacity: 0.9;
+        }
+
+        .login-content {
+            padding: 40px 30px;
+        }
+
+        .login-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .login-tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            color: #999;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .login-tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .login-tab-btn:hover {
+            color: #667eea;
+        }
+
+        .login-tab {
+            display: none;
+        }
+
+        .login-tab.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .form-error {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            min-height: 15px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        /* ========== MAIN APP ========== */
+        .app-container {
+            display: none;
+        }
+
+        .app-container.active {
+            display: block;
+        }
+
+        .header {
+            background: #1a1a1a;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .user-info {
+            font-size: 13px;
+            color: #ccc;
+        }
+
+        .btn-logout {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .btn-logout:hover {
+            background: #c0392b;
+        }
+
+        .main-content {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 15px;
+            padding-bottom: 100px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: pageIn 0.4s ease-out;
+        }
+
+        @keyframes pageIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* ========== PÁGINA 1: REGISTRAR TURNO ========== */
+        .page-title {
+            font-size: 28px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+        }
+
+        .section:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 18px 20px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .section-content {
+            padding: 25px;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px 12px 40px;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+        }
+
+        .sedes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sede-card {
+            padding: 18px;
+            border: 2px solid #f0f0f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+        }
+
+        .sede-card:hover {
+            border-color: #667eea;
+            background: #f9f9ff;
+            transform: translateX(5px);
+        }
+
+        .sede-card.selected {
+            background: linear-gradient(135deg, #e8eaf6 0%, #f3e5f5 100%);
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .sede-info h3 {
+            color: #1a1a1a;
+            font-size: 15px;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .sede-info p {
+            color: #888;
+            font-size: 12px;
+        }
+
+        .sede-time {
+            text-align: right;
+        }
+
+        .sede-time-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #e74c3c;
+        }
+
+        .sede-time-label {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .tramite-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .tramite-option {
+            padding: 15px;
+            border: 2px solid #f0f0f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tramite-option:hover {
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .tramite-option input[type="radio"] {
+            cursor: pointer;
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+        }
+
+        .tramite-option label {
+            cursor: pointer;
+            font-weight: 500;
+            color: #333;
+            flex: 1;
+        }
+
+        .fecha-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f9f9f9;
+            margin-bottom: 15px;
+        }
+
+        .calendario {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .calendario-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .calendario-header button {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .calendario-header button:hover {
+            background: #5568d3;
+            transform: scale(1.1);
+        }
+
+        .calendario-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendario-label {
+            text-align: center;
+            font-weight: 700;
+            color: #667eea;
+            font-size: 12px;
+            padding: 8px 0;
+        }
+
+        .calendario-day {
+            text-align: center;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .calendario-day:hover:not(.disabled) {
+            border-color: #667eea;
+            background: #f0f0f0;
+        }
+
+        .calendario-day.disabled {
+            background: #f5f5f5;
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .calendario-day.selected {
+            background: #1a1a1a;
+            color: white;
+            border-color: #1a1a1a;
+        }
+
+        .horas-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .hora-btn {
+            padding: 14px;
+            border: 2px solid #f0f0f0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            color: #333;
+        }
+
+        .hora-btn:hover:not(.disabled) {
+            border-color: #667eea;
+            background: #f0f0f0;
+        }
+
+        .hora-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .hora-btn.disabled {
+            background: #f5f5f5;
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .info-box {
+            background: #f0f9ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .info-tiempo {
+            font-size: 18px;
+            font-weight: 700;
+            color: #e74c3c;
+            margin-bottom: 15px;
+        }
+
+        .info-box ul {
+            list-style: none;
+        }
+
+        .info-box li {
+            color: #555;
+            font-size: 13px;
+            margin-bottom: 8px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .info-box li:before {
+            content: attr(data-number);
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 16px;
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        /* ========== MODAL CONFIRMACIÓN ========== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 0;
+            max-width: 500px;
+            width: 90%;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            animation: modalIn 0.4s ease-out;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-header {
+            background: #1a1a1a;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .modal-header p {
+            font-size: 14px;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .turno-numero {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .turno-label {
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .turno-big {
+            font-size: 72px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .turno-detalles {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .turno-detalle {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        .turno-detalle:last-child {
+            border-bottom: none;
+        }
+
+        .turno-detalle-label {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .turno-detalle-valor {
+            color: #333;
+        }
+
+        .modal-footer {
+            padding: 0 30px 30px;
+        }
+
+        .modal-footer .btn-primary {
+            margin: 0;
+        }
+
+        /* ========== PÁGINA 2: CONFIRMACIÓN ========== */
+        .confirmacion-container {
+            max-width: 500px;
+            margin: 40px auto;
+        }
+
+        .confirmacion-box {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .confirmacion-header {
+            background: #1a1a1a;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .confirmacion-header h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .confirmacion-header p {
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .confirmacion-numero {
+            text-align: center;
+            padding: 30px 20px;
+            background: #f9f9f9;
+            border-bottom: 2px solid #eee;
+        }
+
+        .confirmacion-label {
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .confirmacion-big-number {
+            font-size: 64px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .confirmacion-detalles {
+            padding: 30px;
+        }
+
+        .detalle-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .detalle-row:last-child {
+            border-bottom: none;
+        }
+
+        .detalle-label {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .detalle-valor {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .confirmacion-btn {
+            width: 100%;
+            padding: 16px;
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .confirmacion-btn:hover {
+            background: #333;
+        }
+
+        /* ========== PÁGINA 3: MIS TURNOS ========== */
+        .turnos-container {
+            margin-top: 20px;
+        }
+
+        .turnos-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .turnos-tab-btn {
+            padding: 12px 20px;
+            background: white;
+            border: 2px solid #f0f0f0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            color: #666;
+        }
+
+        .turnos-tab-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .turnos-tab-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .turno-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            position: relative;
+        }
+
+        .turno-card.activo {
+            border-left-color: #27ae60;
+            background: #f0fdf4;
+        }
+
+        .turno-card.completado {
+            border-left-color: #95a5a6;
+            background: #f8f9fa;
+        }
+
+        .turno-card.mio {
+            border-left-color: #f39c12;
+            background: #fffbf0;
+        }
+
+        .turno-numero-card {
+            font-size: 32px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .turno-card.activo .turno-numero-card {
+            color: #27ae60;
+        }
+
+        .turno-card.mio .turno-numero-card {
+            color: #f39c12;
+        }
+
+        .turno-detalles-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .turno-detalle-card {
+            font-size: 13px;
+        }
+
+        .turno-detalle-card strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .turno-detalle-card span {
+            color: #555;
+        }
+
+        .turno-estado {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .turno-estado.activo {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .turno-estado.completado {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .turno-estado.pendiente {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .turno-estado.mio {
+            background: #ffe8cc;
+            color: #b8860b;
+        }
+
+        .turno-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-delete {
+            flex: 1;
+            padding: 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-delete:hover {
+            background: #c0392b;
+            transform: translateY(-1px);
+        }
+
+        .sin-turnos {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .sin-turnos-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .cola-info {
+            background: #e8f4fd;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .cola-info strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* ========== FOOTER NAVIGATION ========== */
+        .footer-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .footer-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: #888;
+            transition: all 0.3s;
+        }
+
+        .footer-btn:hover,
+        .footer-btn.active {
+            color: #667eea;
+        }
+
+        .footer-btn-icon {
+            font-size: 28px;
+        }
+
+        .footer-btn-text {
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            min-height: 15px;
+        }
+
+        /* ========== MODAL CONFIRMAR ELIMINACIÓN ========== */
+        .modal-delete-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-delete-overlay.active {
+            display: flex;
+        }
+
+        .modal-delete-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            animation: modalIn 0.4s ease-out;
+            text-align: center;
+        }
+
+        .modal-delete-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .modal-delete-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .modal-delete-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .modal-delete-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-delete-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-delete-confirm {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-delete-confirm:hover {
+            background: #c0392b;
+        }
+
+        .btn-delete-cancel {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-delete-cancel:hover {
+            background: #d0d0d0;
+        }
+
+        @media (max-width: 600px) {
+            .tramite-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .horas-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .turno-big {
+                font-size: 48px;
+            }
+
+            .confirmacion-big-number {
+                font-size: 48px;
+            }
+
+            .modal-content {
+                width: 95%;
+            }
+
+            .turno-detalles-card {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== LOGIN/REGISTRO ========== -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <div class="login-header">
+                <h1>FilaCero</h1>
+                <p>SISTEMA DE COLAS VIRTUALES</p>
+            </div>
+
+            <div class="login-content">
+                <div class="login-tabs">
+                    <button class="login-tab-btn active" data-tab="tab-login">INICIAR SESIÓN</button>
+                    <button class="login-tab-btn" data-tab="tab-registro">REGISTRO</button>
+                </div>
+
+                <!-- LOGIN TAB -->
+                <div class="login-tab active" id="tab-login">
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label>DNI</label>
+                            <input type="text" id="loginDni" placeholder="Ingrese su DNI (8 dígitos)" maxlength="8">
+                            <div class="form-error" id="loginError"></div>
+                        </div>
+                        <button type="submit" class="btn-login">INGRESAR</button>
+                    </form>
+                </div>
+
+                <!-- REGISTRO TAB -->
+                <div class="login-tab" id="tab-registro">
+                    <form id="registroForm">
+                        <div class="form-group">
+                            <label>DNI</label>
+                            <input type="text" id="registroDni" placeholder="Ingrese su DNI (8 dígitos)" maxlength="8">
+                            <div class="form-error" id="registroDniError"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>NOMBRE COMPLETO</label>
+                            <input type="text" id="registroNombre" placeholder="Ingrese su nombre completo">
+                            <div class="form-error" id="registroNombreError"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>EMAIL</label>
+                            <input type="email" id="registroEmail" placeholder="Ingrese su email">
+                            <div class="form-error" id="registroEmailError"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>TELÉFONO</label>
+                            <input type="tel" id="registroTelefono" placeholder="Ingrese su teléfono">
+                            <div class="form-error" id="registroTelefonoError"></div>
+                        </div>
+                        <button type="submit" class="btn-login">REGISTRARSE</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MAIN APP ========== -->
+    <div class="app-container" id="appContainer">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>FilaCero</h1>
+            <div class="header-right">
+                <div class="user-info">
+                    <span id="usuarioNombre">Usuario</span>
+                </div>
+                <button class="btn-logout" id="btnLogout">Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+
+            <!-- PAGE 1: REGISTRAR TURNO -->
+            <div class="page active" id="page1">
+                <h1 class="page-title">REGISTRAR TURNO</h1>
+                <p class="page-subtitle">Seleccione una sede y tipo de trámite</p>
+
+                <!-- BUSCAR SEDE -->
+                <div class="section">
+                    <div class="section-header">1. BUSCAR SEDE</div>
+                    <div class="section-content">
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="searchSede" placeholder="Nombre de agencia o dirección...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEDES DISPONIBLES -->
+                <div class="section">
+                    <div class="section-header">2. SEDES DISPONIBLES</div>
+                    <div class="section-content">
+                        <div class="sedes-list" id="sedesList"></div>
+                    </div>
+                </div>
+
+                <!-- TIPO DE TRÁMITE -->
+                <div class="section">
+                    <div class="section-header">3. TIPO DE TRÁMITE</div>
+                    <div class="section-content">
+                        <div class="tramite-grid" id="tramiteGrid">
+                            <div class="tramite-option">
+                                <input type="radio" name="tramite" value="Depósito" id="tramite1">
+                                <label for="tramite1">Depósito</label>
+                            </div>
+                            <div class="tramite-option">
+                                <input type="radio" name="tramite" value="Retiro" id="tramite2">
+                                <label for="tramite2">Retiro</label>
+                            </div>
+                            <div class="tramite-option">
+                                <input type="radio" name="tramite" value="Apertura de cuenta" id="tramite3">
+                                <label for="tramite3">Apertura de cuenta</label>
+                            </div>
+                            <div class="tramite-option">
+                                <input type="radio" name="tramite" value="Consulta" id="tramite4">
+                                <label for="tramite4">Consulta</label>
+                            </div>
+                        </div>
+                        <div class="error-message" id="tramiteError"></div>
+                    </div>
+                </div>
+
+                <!-- FECHA -->
+                <div class="section">
+                    <div class="section-header">4. FECHA</div>
+                    <div class="section-content">
+                        <input type="text" class="fecha-input" id="fechaInput" placeholder="Seleccione una fecha" readonly>
+                        <div class="calendario" id="calendario"></div>
+                        <div class="error-message" id="fechaError"></div>
+                    </div>
+                </div>
+
+                <!-- HORA -->
+                <div class="section">
+                    <div class="section-header">5. HORA</div>
+                    <div class="section-content">
+                        <p style="color: #888; font-size: 13px; margin-bottom: 15px;" id="horariosTitle"></p>
+                        <div class="horas-grid" id="horasGrid"></div>
+                        <div class="error-message" id="horaError"></div>
+                    </div>
+                </div>
+
+                <!-- INFO IMPORTANTE -->
+                <div class="section">
+                    <div class="section-header">ℹ️ INFORMACIÓN IMPORTANTE</div>
+                    <div class="section-content">
+                        <div class="info-box">
+                            <h3>TIEMPO APROXIMADO DE ESPERA</h3>
+                            <div class="info-tiempo" id="tiempoEspera">Seleccione una sede</div>
+                            <h3 style="margin-top: 15px;">RECOMENDACIONES ANTES DE LLEGAR</h3>
+                            <ul>
+                                <li data-number="01.">Llegue 5 minutos antes de su turno.</li>
+                                <li data-number="02.">Lleve documento de identidad vigente.</li>
+                                <li data-number="03.">Tenga a mano el número de cuenta o referencia.</li>
+                                <li data-number="04.">Si no llega en 10 min, su turno se liberará.</li>
+                                <li data-number="05.">Recibirá notificación 5 min antes de su turno.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTONES -->
+                <div class="button-group">
+                    <button class="btn-primary" id="btnRegistrar">UNIRME A LA FILA VIRTUAL</button>
+                    <button class="btn-secondary" id="btnCancelar">CANCELAR</button>
+                </div>
+            </div>
+
+            <!-- PAGE 2: CONFIRMACIÓN -->
+            <div class="page" id="page2">
+                <div class="confirmacion-container">
+                    <div class="confirmacion-box">
+                        <div class="confirmacion-header">
+                            <h2>FilaCero</h2>
+                            <p>¡Turno Registrado!</p>
+                        </div>
+                        <div class="confirmacion-numero">
+                            <div class="confirmacion-label">NÚMERO DE TURNO</div>
+                            <div class="confirmacion-big-number" id="numeroTurnoConfirm">116</div>
+                        </div>
+                        <div class="confirmacion-detalles">
+                            <div class="detalle-row">
+                                <span class="detalle-label">SEDE</span>
+                                <span class="detalle-valor" id="confSede"></span>
+                            </div>
+                            <div class="detalle-row">
+                                <span class="detalle-label">TRÁMITE</span>
+                                <span class="detalle-valor" id="confTramite"></span>
+                            </div>
+                            <div class="detalle-row">
+                                <span class="detalle-label">FECHA</span>
+                                <span class="detalle-valor" id="confFecha"></span>
+                            </div>
+                            <div class="detalle-row">
+                                <span class="detalle-label">HORA</span>
+                                <span class="detalle-valor" id="confHora"></span>
+                            </div>
+                            <div class="detalle-row">
+                                <span class="detalle-label">ESPERA APROX.</span>
+                                <span class="detalle-valor" id="confEspera"></span>
+                            </div>
+                        </div>
+                        <button class="confirmacion-btn" id="btnAceptarConfirm">ACEPTAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: MIS TURNOS -->
+            <div class="page" id="page3">
+                <h1 class="page-title">MIS TURNOS</h1>
+                <p class="page-subtitle">Visualiza tus turnos registrados</p>
+
+                <div class="turnos-container">
+                    <div class="turnos-tabs">
+                        <button class="turnos-tab-btn active" data-tab="mis-turnos">Mis Turnos</button>
+                        <button class="turnos-tab-btn" data-tab="cola-actual">Cola Actual</button>
+                    </div>
+
+                    <!-- MIS TURNOS -->
+                    <div id="mis-turnos" class="turnos-section">
+                        <div id="misTurnosLista"></div>
+                    </div>
+
+                    <!-- COLA ACTUAL -->
+                    <div id="cola-actual" class="turnos-section" style="display: none;">
+                        <div id="colaActualLista"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER NAV -->
+        <div class="footer-nav">
+            <button class="footer-btn active" data-page="page1">
+                <span class="footer-btn-icon">🏠</span>
+                <span class="footer-btn-text">INICIO</span>
+            </button>
+            <button class="footer-btn" data-page="page3">
+                <span class="footer-btn-icon">📋</span>
+                <span class="footer-btn-text">MIS TURNOS</span>
+            </button>
+            <button class="footer-btn">
+                <span class="footer-btn-icon">❓</span>
+                <span class="footer-btn-text">AYUDA</span>
+            </button>
+            <button class="footer-btn">
+                <span class="footer-btn-icon">📍</span>
+                <span class="footer-btn-text">MAPA</span>
+            </button>
+        </div>
+
+        <!-- MODAL DE CONFIRMACIÓN -->
+        <div class="modal-overlay" id="modalConfirm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>FilaCero</h2>
+                    <p>¡Turno Registrado!</p>
+                </div>
+                <div class="modal-body">
+                    <div class="turno-numero">
+                        <div class="turno-label">NÚMERO DE TURNO</div>
+                        <div class="turno-big" id="numeroTurnoModal">116</div>
+                    </div>
+                    <div class="turno-detalles">
+                        <div class="turno-detalle">
+                            <span class="turno-detalle-label">SEDE</span>
+                            <span class="turno-detalle-valor" id="modalSede"></span>
+                        </div>
+                        <div class="turno-detalle">
+                            <span class="turno-detalle-label">TRÁMITE</span>
+                            <span class="turno-detalle-valor" id="modalTramite"></span>
+                        </div>
+                        <div class="turno-detalle">
+                            <span class="turno-detalle-label">FECHA</span>
+                            <span class="turno-detalle-valor" id="modalFecha"></span>
+                        </div>
+                        <div class="turno-detalle">
+                            <span class="turno-detalle-label">HORA</span>
+                            <span class="turno-detalle-valor" id="modalHora"></span>
+                        </div>
+                        <div class="turno-detalle">
+                            <span class="turno-detalle-label">ESPERA APROX.</span>
+                            <span class="turno-detalle-valor" id="modalEspera"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-primary" id="btnModalAceptar">ACEPTAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL CONFIRMAR ELIMINACIÓN -->
+        <div class="modal-delete-overlay" id="modalDelete">
+            <div class="modal-delete-content">
+                <div class="modal-delete-icon">⚠️</div>
+                <div class="modal-delete-title">Confirmar Eliminación</div>
+                <div class="modal-delete-text">¿Está seguro de que desea eliminar este turno? Esta acción no se puede deshacer.</div>
+                <div class="modal-delete-buttons">
+                    <button class="btn-delete-cancel" id="btnDeleteCancel">CANCELAR</button>
+                    <button class="btn-delete-confirm" id="btnDeleteConfirm">ELIMINAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== DATOS ==========
+        const sedes = [
+            { id: 1, nombre: 'Banco de la Nación — Sede Central', direccion: 'Av. Nicolás de Piérola 235, Lima', tiempoEspera: 22, enCola: 21, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 2, nombre: 'Banco de la Nación — San Isidro', direccion: 'Av. Javier Prado Este 150, San Isidro', tiempoEspera: 35, enCola: 21, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 3, nombre: 'Banco de la Nación — Miraflores', direccion: 'Av. Larco 1351, Miraflores', tiempoEspera: 12, enCola: 8, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 4, nombre: 'Banco de la Nación — San Borja', direccion: 'Av. Chabuca Granda 130, San Borja', tiempoEspera: 48, enCola: 29, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 5, nombre: 'Banco de la Nación — Breña', direccion: 'Av. República de Panamá 2965, Breña', tiempoEspera: 18, enCola: 15, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 6, nombre: 'Banco de la Nación — Rímac', direccion: 'Jr. Comercio 850, Rímac', tiempoEspera: 25, enCola: 18, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 7, nombre: 'Banco de la Nación — Ate', direccion: 'Av. Carretera Central 1200, Ate', tiempoEspera: 30, enCola: 22, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 8, nombre: 'Banco de la Nación — Chorrillos', direccion: 'Av. José Pardo 550, Chorrillos', tiempoEspera: 20, enCola: 14, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 9, nombre: 'Banco de la Nación — Barranco', direccion: 'Jr. Bolognesi 680, Barranco', tiempoEspera: 15, enCola: 10, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] },
+            { id: 10, nombre: 'Banco de la Nación — Comas', direccion: 'Av. Túpac Amaru 5000, Comas', tiempoEspera: 28, enCola: 20, horarios: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] }
+        ];
+
+        const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        const diasSemana = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+        // ========== ESTADO ==========
+        let clienteActual = null;
+        let sedeSeleccionada = null;
+        let tramiteSeleccionado = null;
+        let fechaSeleccionada = null;
+        let horaSeleccionada = null;
+        let mesActual = new Date();
+        let turnoAEliminar = null;
+
+        // ========== FUNCIONES AUXILIARES ==========
+        function obtenerClientes() {
+            return JSON.parse(localStorage.getItem('clientes') || '[]');
+        }
+
+        function guardarClientes(clientes) {
+            localStorage.setItem('clientes', JSON.stringify(clientes));
+        }
+
+        function validarDNI(dni) {
+            return /^\d{8}$/.test(dni);
+        }
+
+        // Generar turnos iniciales de cada sede
+        function inicializarTurnos() {
+            let turnosGuardados = JSON.parse(localStorage.getItem('turnos') || '[]');
+            
+            // Si ya hay turnos, no reinicializar
+            if (turnosGuardados.length > 0) {
+                return;
+            }
+
+            // Crear turnos iniciales para cada sede
+            const hoy = new Date();
+            const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+
+            let turnosIniciales = [];
+
+            sedes.forEach(sede => {
+                // Crear turnos del 1 al enCola para simular la cola actual
+                for (let i = 1; i <= sede.enCola; i++) {
+                    turnosIniciales.push({
+                        numeroTurno: i,
+                        sedeId: sede.id,
+                        sede: sede.nombre,
+                        tramite: ['Depósito', 'Retiro', 'Consulta', 'Apertura de cuenta'][Math.floor(Math.random() * 4)],
+                        fecha: fecha,
+                        hora: sede.horarios[Math.floor(Math.random() * sede.horarios.length)],
+                        espera: sede.tiempoEspera,
+                        cliente: `cliente_demo_${sede.id}_${i}`,
+                        creado: new Date().toISOString(),
+                        estado: 'pendiente'
+                    });
+                }
+            });
+
+            localStorage.setItem('turnos', JSON.stringify(turnosIniciales));
+        }
+
+        // Obtener siguiente número para una sede - MEJORADO
+        function obtenerSiguienteNumero(sedeId) {
+            const turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+            const turnosSede = turnos.filter(t => t.sedeId === sedeId);
+            
+            if (turnosSede.length === 0) {
+                return 1;
+            }
+
+            // Encontrar el máximo número de turno para esta sede
+            const maxNumero = Math.max(...turnosSede.map(t => parseInt(t.numeroTurno)));
+            return maxNumero + 1;
+        }
+
+        // ========== LOGIN/REGISTRO ==========
+        const loginTabs = document.querySelectorAll('.login-tab-btn');
+        loginTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                document.querySelectorAll('.login-tab-btn').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        document.getElementById('loginDni').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/[^0-9]/g, '');
+        });
+
+        document.getElementById('registroDni').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/[^0-9]/g, '');
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dni = document.getElementById('loginDni').value.trim();
+            const error = document.getElementById('loginError');
+
+            error.textContent = '';
+
+            if (!validarDNI(dni)) {
+                error.textContent = 'DNI debe tener exactamente 8 dígitos';
+                return;
+            }
+
+            const clientes = obtenerClientes();
+            const cliente = clientes.find(c => c.dni === dni);
+
+            if (!cliente) {
+                error.textContent = 'Cliente no encontrado. Regístrese primero.';
+                return;
+            }
+
+            localStorage.setItem('clienteActual', JSON.stringify(cliente));
+            mostrarApp();
+        });
+
+        document.getElementById('registroForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const dni = document.getElementById('registroDni').value.trim();
+            const nombre = document.getElementById('registroNombre').value.trim();
+            const email = document.getElementById('registroEmail').value.trim();
+            const telefono = document.getElementById('registroTelefono').value.trim();
+
+            document.getElementById('registroDniError').textContent = '';
+            document.getElementById('registroNombreError').textContent = '';
+            document.getElementById('registroEmailError').textContent = '';
+            document.getElementById('registroTelefonoError').textContent = '';
+
+            let valido = true;
+
+            if (!validarDNI(dni)) {
+                document.getElementById('registroDniError').textContent = 'DNI debe tener 8 dígitos';
+                valido = false;
+            }
+            if (nombre.length < 3) {
+                document.getElementById('registroNombreError').textContent = 'Nombre debe tener mínimo 3 caracteres';
+                valido = false;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                document.getElementById('registroEmailError').textContent = 'Email inválido';
+                valido = false;
+            }
+            if (telefono.length < 7) {
+                document.getElementById('registroTelefonoError').textContent = 'Teléfono inválido';
+                valido = false;
+            }
+
+            if (!valido) return;
+
+            const clientes = obtenerClientes();
+            if (clientes.find(c => c.dni === dni)) {
+                document.getElementById('registroDniError').textContent = 'DNI ya registrado';
+                return;
+            }
+
+            const nuevoCliente = { dni, nombre, email, telefono, fechaRegistro: new Date().toISOString() };
+            clientes.push(nuevoCliente);
+            guardarClientes(clientes);
+
+            alert('¡Registro exitoso! Ahora puede iniciar sesión.');
+            document.getElementById('registroForm').reset();
+            document.querySelector('.login-tab-btn').click();
+        });
+
+        // ========== FUNCIONES APP ==========
+        function mostrarApp() {
+            document.getElementById('loginContainer').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            
+            clienteActual = JSON.parse(localStorage.getItem('clienteActual'));
+            document.getElementById('usuarioNombre').textContent = clienteActual.nombre;
+            
+            inicializarTurnos();
+            cargarSedes();
+            crearCalendario();
+        }
+
+        function cargarSedes() {
+            const sedesList = document.getElementById('sedesList');
+            sedesList.innerHTML = '';
+            
+            sedes.forEach(sede => {
+                // Contar turnos reales en esta sede
+                const turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+                const turnosSede = turnos.filter(t => t.sedeId === sede.id);
+                const totalEnCola = turnosSede.length;
+                
+                const sedeDiv = document.createElement('div');
+                sedeDiv.className = 'sede-card';
+                sedeDiv.innerHTML = `
+                    <div class="sede-info">
+                        <h3>${sede.nombre}</h3>
+                        <p>${sede.direccion}</p>
+                    </div>
+                    <div class="sede-time">
+                        <div class="sede-time-value">${sede.tiempoEspera} min</div>
+                        <div class="sede-time-label">${totalEnCola} en cola</div>
+                    </div>
+                `;
+                
+                sedeDiv.addEventListener('click', () => seleccionarSede(sede, sedeDiv));
+                sedesList.appendChild(sedeDiv);
+            });
+        }
+
+        function seleccionarSede(sede, elemento) {
+            document.querySelectorAll('.sede-card').forEach(el => el.classList.remove('selected'));
+            elemento.classList.add('selected');
+            sedeSeleccionada = sede;
+            document.getElementById('tiempoEspera').textContent = `${sede.tiempoEspera} minutos`;
+            cargarHorarios();
+        }
+
+        document.getElementById('searchSede').addEventListener('input', (e) => {
+            const busqueda = e.target.value.toLowerCase();
+            const sedesList = document.getElementById('sedesList');
+            
+            if (busqueda.length === 0) {
+                cargarSedes();
+                return;
+            }
+            
+            const sedesFiltradas = sedes.filter(sede => 
+                sede.nombre.toLowerCase().includes(busqueda) || 
+                sede.direccion.toLowerCase().includes(busqueda)
+            );
+            
+            sedesList.innerHTML = '';
+            
+            if (sedesFiltradas.length === 0) {
+                sedesList.innerHTML = '<p style="color: #999; text-align: center;">No se encontraron sedes</p>';
+                return;
+            }
+            
+            sedesFiltradas.forEach(sede => {
+                const turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+                const turnosSede = turnos.filter(t => t.sedeId === sede.id);
+                const totalEnCola = turnosSede.length;
+                
+                const sedeDiv = document.createElement('div');
+                sedeDiv.className = 'sede-card';
+                sedeDiv.innerHTML = `
+                    <div class="sede-info">
+                        <h3>${sede.nombre}</h3>
+                        <p>${sede.direccion}</p>
+                    </div>
+                    <div class="sede-time">
+                        <div class="sede-time-value">${sede.tiempoEspera} min</div>
+                        <div class="sede-time-label">${totalEnCola} en cola</div>
+                    </div>
+                `;
+                
+                sedeDiv.addEventListener('click', () => seleccionarSede(sede, sedeDiv));
+                sedesList.appendChild(sedeDiv);
+            });
+        });
+
+        function crearCalendario() {
+            const calendario = document.getElementById('calendario');
+            calendario.innerHTML = '';
+            
+            const primerDia = new Date(mesActual.getFullYear(), mesActual.getMonth(), 1);
+            const ultimoDia = new Date(mesActual.getFullYear(), mesActual.getMonth() + 1, 0);
+            const diasVacios = primerDia.getDay() === 0 ? 6 : primerDia.getDay() - 1;
+            
+            const header = document.createElement('div');
+            header.className = 'calendario-header';
+            header.innerHTML = `
+                <button id="btnMesAnterior">◀</button>
+                <span>${meses[mesActual.getMonth()]} ${mesActual.getFullYear()}</span>
+                <button id="btnMesSiguiente">▶</button>
+            `;
+            calendario.appendChild(header);
+            
+            document.getElementById('btnMesAnterior').addEventListener('click', () => {
+                mesActual.setMonth(mesActual.getMonth() - 1);
+                crearCalendario();
+            });
+            
+            document.getElementById('btnMesSiguiente').addEventListener('click', () => {
+                mesActual.setMonth(mesActual.getMonth() + 1);
+                crearCalendario();
+            });
+            
+            const grid = document.createElement('div');
+            grid.className = 'calendario-grid';
+            
+            diasSemana.forEach(dia => {
+                const label = document.createElement('div');
+                label.className = 'calendario-label';
+                label.textContent = dia;
+                grid.appendChild(label);
+            });
+            
+            for (let i = 0; i < diasVacios; i++) {
+                const div = document.createElement('div');
+                div.className = 'calendario-day disabled';
+                grid.appendChild(div);
+            }
+            
+            for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
+                const div = document.createElement('div');
+                div.className = 'calendario-day';
+                div.textContent = dia;
+                
+                const fecha = new Date(mesActual.getFullYear(), mesActual.getMonth(), dia);
+                if (fecha < new Date().setHours(0, 0, 0, 0)) {
+                    div.classList.add('disabled');
+                } else {
+                    div.addEventListener('click', () => seleccionarFecha(fecha, div));
+                }
+                
+                grid.appendChild(div);
+            }
+            
+            calendario.appendChild(grid);
+        }
+
+        function seleccionarFecha(fecha, elemento) {
+            document.querySelectorAll('.calendario-day.selected').forEach(el => el.classList.remove('selected'));
+            elemento.classList.add('selected');
+            fechaSeleccionada = fecha;
+            
+            const dia = String(fecha.getDate()).padStart(2, '0');
+            const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+            document.getElementById('fechaInput').value = `${dia}/${mes}/${fecha.getFullYear()}`;
+            
+            cargarHorarios();
+        }
+
+        function cargarHorarios() {
+            if (!sedeSeleccionada || !fechaSeleccionada) return;
+            
+            const horasGrid = document.getElementById('horasGrid');
+            horasGrid.innerHTML = '';
+            
+            const diaSemana = diasSemana[fechaSeleccionada.getDay() === 0 ? 6 : fechaSeleccionada.getDay() - 1];
+            const dia = String(fechaSeleccionada.getDate()).padStart(2, '0');
+            const mes = String(fechaSeleccionada.getMonth() + 1).padStart(2, '0');
+            
+            document.getElementById('horariosTitle').textContent = `HORARIOS DISPONIBLES — ${diaSemana} ${dia} ${mes}`;
+            
+            sedeSeleccionada.horarios.forEach(hora => {
+                const btn = document.createElement('button');
+                btn.className = 'hora-btn';
+                btn.textContent = hora;
+                btn.type = 'button';
+                
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.hora-btn.selected').forEach(el => el.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    horaSeleccionada = hora;
+                });
+                
+                horasGrid.appendChild(btn);
+            });
+        }
+
+        // ========== REGISTRO TURNO ==========
+        document.getElementById('btnRegistrar').addEventListener('click', () => {
+            tramiteSeleccionado = document.querySelector('input[name="tramite"]:checked');
+
+            if (!sedeSeleccionada) {
+                alert('Debe seleccionar una sede');
+                return;
+            }
+            if (!tramiteSeleccionado) {
+                alert('Debe seleccionar un tipo de trámite');
+                return;
+            }
+            if (!fechaSeleccionada) {
+                alert('Debe seleccionar una fecha');
+                return;
+            }
+            if (!horaSeleccionada) {
+                alert('Debe seleccionar una hora');
+                return;
+            }
+
+            const numeroTurno = obtenerSiguienteNumero(sedeSeleccionada.id);
+
+            const dia = String(fechaSeleccionada.getDate()).padStart(2, '0');
+            const mes = String(fechaSeleccionada.getMonth() + 1).padStart(2, '0');
+            const año = fechaSeleccionada.getFullYear();
+            const fechaFormato = `${año}-${mes}-${dia}`;
+
+            const turno = {
+                numeroTurno,
+                sedeId: sedeSeleccionada.id,
+                sede: sedeSeleccionada.nombre,
+                tramite: tramiteSeleccionado.value,
+                fecha: fechaFormato,
+                hora: horaSeleccionada,
+                espera: sedeSeleccionada.tiempoEspera,
+                cliente: clienteActual.dni,
+                creado: new Date().toISOString(),
+                estado: 'pendiente'
+            };
+
+            let turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+            turnos.push(turno);
+            localStorage.setItem('turnos', JSON.stringify(turnos));
+
+            document.getElementById('numeroTurnoModal').textContent = numeroTurno;
+            document.getElementById('modalSede').textContent = sedeSeleccionada.nombre;
+            document.getElementById('modalTramite').textContent = tramiteSeleccionado.value;
+            document.getElementById('modalFecha').textContent = fechaFormato;
+            document.getElementById('modalHora').textContent = horaSeleccionada;
+            document.getElementById('modalEspera').textContent = sedeSeleccionada.tiempoEspera + ' min';
+
+            document.getElementById('modalConfirm').classList.add('active');
+
+            localStorage.setItem('turnoActual', JSON.stringify(turno));
+        });
+
+        document.getElementById('btnModalAceptar').addEventListener('click', () => {
+            document.getElementById('modalConfirm').classList.remove('active');
+            
+            document.getElementById('page1').classList.remove('active');
+            document.getElementById('page2').classList.add('active');
+
+            const turno = JSON.parse(localStorage.getItem('turnoActual'));
+            document.getElementById('numeroTurnoConfirm').textContent = turno.numeroTurno;
+            document.getElementById('confSede').textContent = turno.sede;
+            document.getElementById('confTramite').textContent = turno.tramite;
+            document.getElementById('confFecha').textContent = turno.fecha;
+            document.getElementById('confHora').textContent = turno.hora;
+            document.getElementById('confEspera').textContent = turno.espera + ' min';
+        });
+
+        document.getElementById('btnAceptarConfirm').addEventListener('click', () => {
+            document.getElementById('page2').classList.remove('active');
+            document.getElementById('page1').classList.add('active');
+            cancelarTurno();
+            cargarSedes(); // Actualizar sedes después de registrar
+        });
+
+        function cancelarTurno() {
+            sedeSeleccionada = null;
+            tramiteSeleccionado = null;
+            fechaSeleccionada = null;
+            horaSeleccionada = null;
+            
+            document.querySelectorAll('.sede-card').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('input[name="tramite"]').forEach(el => el.checked = false);
+            document.getElementById('fechaInput').value = '';
+            document.getElementById('horasGrid').innerHTML = '';
+            document.getElementById('tiempoEspera').textContent = 'Seleccione una sede';
+            document.getElementById('searchSede').value = '';
+            
+            cargarSedes();
+        }
+
+        // ========== ELIMINAR TURNO ==========
+        function abrirModalEliminar(turnoId) {
+            turnoAEliminar = turnoId;
+            document.getElementById('modalDelete').classList.add('active');
+        }
+
+        function cerrarModalEliminar() {
+            document.getElementById('modalDelete').classList.remove('active');
+            turnoAEliminar = null;
+        }
+
+        function eliminarTurno() {
+            if (!turnoAEliminar) return;
+
+            let turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+            turnos = turnos.filter((t, index) => index !== turnoAEliminar);
+            localStorage.setItem('turnos', JSON.stringify(turnos));
+
+            cerrarModalEliminar();
+            cargarMisTurnos();
+            cargarSedes(); // Actualizar sedes después de eliminar
+        }
+
+        document.getElementById('btnDeleteCancel').addEventListener('click', cerrarModalEliminar);
+        document.getElementById('btnDeleteConfirm').addEventListener('click', eliminarTurno);
+
+        // ========== MIS TURNOS ==========
+        function cargarMisTurnos() {
+            const turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+            const misTurnos = turnos
+                .map((t, index) => ({ ...t, id: index }))
+                .filter(t => t.cliente === clienteActual.dni);
+            
+            const misTurnosLista = document.getElementById('misTurnosLista');
+            misTurnosLista.innerHTML = '';
+
+            if (misTurnos.length === 0) {
+                misTurnosLista.innerHTML = `
+                    <div class="sin-turnos">
+                        <div class="sin-turnos-icon">📋</div>
+                        <p>No tienes turnos registrados</p>
+                        <p style="font-size: 12px; margin-top: 10px;">Registra un nuevo turno para comenzar</p>
+                    </div>
+                `;
+                return;
+            }
+
+            misTurnos.forEach(turno => {
+                const miTurnoDiv = document.createElement('div');
+                miTurnoDiv.className = `turno-card mio`;
+                miTurnoDiv.innerHTML = `
+                    <div class="turno-numero-card">${turno.numeroTurno}</div>
+                    <div class="turno-detalles-card">
+                        <div class="turno-detalle-card">
+                            <strong>SEDE</strong>
+                            <span>${turno.sede}</span>
+                        </div>
+                        <div class="turno-detalle-card">
+                            <strong>TRÁMITE</strong>
+                            <span>${turno.tramite}</span>
+                        </div>
+                        <div class="turno-detalle-card">
+                            <strong>FECHA</strong>
+                            <span>${turno.fecha}</span>
+                        </div>
+                        <div class="turno-detalle-card">
+                            <strong>HORA</strong>
+                            <span>${turno.hora}</span>
+                        </div>
+                    </div>
+                    <div class="turno-actions">
+                        <button class="btn-delete" onclick="abrirModalEliminar(${turno.id})">🗑️ ELIMINAR TURNO</button>
+                    </div>
+                `;
+                misTurnosLista.appendChild(miTurnoDiv);
+            });
+        }
+
+        function cargarColaActual() {
+            const turnos = JSON.parse(localStorage.getItem('turnos') || '[]');
+            const colaActualLista = document.getElementById('colaActualLista');
+            colaActualLista.innerHTML = '';
+
+            const sedeActual = sedeSeleccionada || sedes[0];
+            const turnosSede = turnos.filter(t => t.sedeId === sedeActual.id).sort((a, b) => a.numeroTurno - b.numeroTurno);
+
+            if (turnosSede.length === 0) {
+                colaActualLista.innerHTML = `
+                    <div class="sin-turnos">
+                        <div class="sin-turnos-icon">📭</div>
+                        <p>No hay turnos en la cola actual</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = `
+                <div class="cola-info">
+                    <strong>${sedeActual.nombre}</strong>
+                    Total en cola: ${turnosSede.length} turnos
+                </div>
+            `;
+
+            let colaHtml = html;
+            turnosSede.forEach((turno, index) => {
+                const esElMio = turno.cliente === clienteActual.dni;
+                colaHtml += `
+                    <div class="turno-card ${index === 0 ? 'activo' : ''} ${esElMio ? 'mio' : ''}">
+                        <div class="turno-numero-card">${turno.numeroTurno}</div>
+                        <div class="turno-detalles-card">
+                            <div class="turno-detalle-card">
+                                <strong>TRÁMITE</strong>
+                                <span>${turno.tramite}</span>
+                            </div>
+                            <div class="turno-detalle-card">
+                                <strong>HORA</strong>
+                                <span>${turno.hora}</span>
+                            </div>
+                        </div>
+                        ${index === 0 ? '<span class="turno-estado activo">LLAMANDO</span>' : esElMio ? '<span class="turno-estado mio">TU TURNO</span>' : ''}
+                    </div>
+                `;
+            });
+
+            colaActualLista.innerHTML = colaHtml;
+        }
+
+        // ========== NAVEGACIÓN ========== 
+        document.querySelectorAll('.footer-btn').forEach((btn, index) => {
+            btn.addEventListener('click', () => {
+                if (index === 0) irAPagina('page1');
+                if (index === 1) irAPagina('page3');
+            });
+        });
+
+        document.querySelectorAll('.turnos-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.turnos-tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const tab = btn.getAttribute('data-tab');
+                document.querySelectorAll('.turnos-section').forEach(s => s.style.display = 'none');
+                document.getElementById(tab).style.display = 'block';
+                
+                if (tab === 'mis-turnos') cargarMisTurnos();
+                if (tab === 'cola-actual') cargarColaActual();
+            });
+        });
+
+        function irAPagina(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.querySelectorAll('.footer-btn').forEach(b => b.classList.remove('active'));
+            
+            if (pageId === 'page1') document.querySelector('.footer-btn').classList.add('active');
+            if (pageId === 'page3') document.querySelectorAll('.footer-btn')[1].classList.add('active');
+        }
+
+        document.getElementById('btnCancelar').addEventListener('click', cancelarTurno);
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            localStorage.removeItem('clienteActual');
+            location.reload();
+        });
+
+        // ========== INICIALIZACIÓN ==========
+        window.addEventListener('load', () => {
+            const cliente = localStorage.getItem('clienteActual');
+            if (cliente) {
+                mostrarApp();
+            }
+        });
+    </script>
+
+</body>
+</html>
